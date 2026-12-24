@@ -23,6 +23,31 @@ jobs:
           unzip -q videos-2.zip -d _site
           test -f _site/index.html
           test "$(find _site -type f | wc -l)" -eq 65
+      - name: Apply four editorial corrections
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("_site")
+          replacements = [
+              (("index.html", "antalya.html", "haber-14.html"), "çevre kirliliğe neden oluyor", "çevre kirliliğine neden oluyor"),
+              (("haber-10.html",), "pavilyonlarında", "pavyonlarında"),
+              (("index.html", "antalya.html", "haber-9.html"), "Pazar alanı toplansa da, çöpler kalıyor", "Pazar alanı toplansa da çöpler kalıyor"),
+          ]
+          for paths, old, new in replacements:
+              for name in paths:
+                  path = root / name
+                  content = path.read_text(encoding="utf-8")
+                  assert old in content, f"Missing expected text: {name}: {old}"
+                  print(f"{name}: {content.count(old)} replacement(s)")
+                  path.write_text(content.replace(old, new), encoding="utf-8")
+          path = root / "haber-13.html"
+          content = path.read_text(encoding="utf-8")
+          corrected, count = re.subn(r"\bdedi(?=\s*</p>)", "dedi.", content)
+          assert count == 1, f"Expected one missing period, got {count}"
+          path.write_text(corrected, encoding="utf-8")
+          print("haber-13.html: missing period corrected")
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
